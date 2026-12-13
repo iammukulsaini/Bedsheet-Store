@@ -1,0 +1,66 @@
+name: CI & Production Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      # Safe CI-only dummy values for build/typecheck; production secrets live in deployment environment only.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bedsheet_store?schema=public
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-placeholder-secret-not-used-in-production-32chars
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript typecheck
+        run: npx next typegen && npx tsc --noEmit
+
+      - name: Run unit tests
+        run: node --experimental-strip-types --test tests/*.test.mjs
+
+      - name: Build production bundle (webpack)
+        run: npm run build -- --webpack
+
+      - name: Verify production dependencies audit
+        run: npm audit --omit=dev
+
+  # Production migration & deployment template (uncomment and bind to protected environment when host is chosen):
+  # deploy-production:
+  #   needs: verify
+  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  #   environment: production
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: "24"
+  #         cache: npm
+  #     - run: npm ci && npx prisma generate
+  #     - name: Apply committed database migrations (NEVER run migrate dev/reset in production)
+  #       env:
+  #         DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  #       run: npx prisma migrate deploy
+  #     - name: Deploy application artifact to chosen host
+  #       run: echo "Configure provider deploy command (Vercel / Railway / Fly / VPS) once hosting is finalized."

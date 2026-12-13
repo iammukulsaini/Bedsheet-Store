@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bedsheet Store
 
-## Getting Started
+Next.js and PostgreSQL project for a premium bedsheet store. Phase 2 adds private owner sign-in to the responsive admin dashboard. The dashboard’s sales and product figures remain preview data; product creation is not yet connected to PostgreSQL.
 
-First, run the development server:
+## Run the app
+
+Use Node.js 24.22.0, pinned in `.nvmrc`. In the project folder, run:
 
 ```bash
+node --version
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>. Signed-out visits to the dashboard redirect to `/sign-in`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Local database
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The project uses the local PostgreSQL database `bedsheet_store`. Keep the real `DATABASE_URL` and `BETTER_AUTH_SECRET` in `.env`; `.env.example` has placeholders only. Apply new schema changes with a named migration, then regenerate Prisma Client:
 
-## Learn More
+```bash
+npm run db:migrate -- --name describe_change
+npm run db:generate
+```
 
-To learn more about Next.js, take a look at the following resources:
+Check migration state with `npx prisma migrate status`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Create the first owner account
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Public sign-up is disabled. Create the first owner from the project terminal; Better Auth will prompt for the password. Do not pass a password as a command-line argument or share it in chat.
 
-## Deploy on Vercel
+```bash
+npm run auth:create-admin -- --email "your-owner-email@example.com" --name "Store Owner" --role admin
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project map
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```text
+src/app/                         Next.js routes, sign-in page, and design tokens
+src/components/dashboard/        Responsive admin dashboard shell
+src/features/auth/               Sign-in form and sign-out action
+src/features/catalog/schemas/    Zod input validation for catalog data
+src/lib/auth.ts                  Better Auth server configuration
+src/lib/auth/guards.ts            Server-side admin session guard
+src/lib/prisma.ts                Server-only Prisma export
+prisma/schema.prisma              Catalog, orders, inventory, and auth data
+prisma/migrations/                Versioned SQL changes to PostgreSQL
+docs/api-curl-examples.md         cURL guide for auth and protected routes
+roadmap.txt                       Phase plan and readiness gates
+```
+
+## Checks
+
+```bash
+npm run lint
+npx tsc --noEmit
+npx prisma migrate status
+npm run build
+```
